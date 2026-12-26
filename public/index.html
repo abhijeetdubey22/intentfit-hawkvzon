@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IntentFit — Calibrated Support Routing (Team Hawkvzon · NU-26)</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">IF</div>
+        <div>
+          <h1>IntentFit <span class="badge-ps">PS-02 · NU-26</span></h1>
+          <p class="subtitle">Calibrated DistilBERT Support Router with Uncertainty-Aware Human Handoff</p>
+        </div>
+      </div>
+      <div class="status-pill" id="healthPill">Checking model...</div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="router">1. Live Support Router</button>
+      <button class="tab" data-tab="evidence">2. Before vs After Evidence</button>
+      <button class="tab" data-tab="batch">3. Batch &amp; Volume Scaling</button>
+      <button class="tab" data-tab="review">4. Human Review Queue <span class="tab-count" id="reviewTabCount">0</span></button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="ops-strip">
+      <div class="ops-kpi"><span class="label-sm">Tickets Processed</span><strong id="kpiTotal">0</strong></div>
+      <div class="ops-kpi"><span class="label-sm">Auto-Routed</span><strong id="kpiAuto">0</strong></div>
+      <div class="ops-kpi"><span class="label-sm">Flagged for Human</span><strong id="kpiFlagged">0</strong></div>
+      <div class="ops-kpi"><span class="label-sm">Agent Confirmed (Active Learning)</span><strong id="kpiConfirmed">0</strong></div>
+    </div>
+    <!-- TAB 1: LIVE ROUTER -->
+    <section id="tab-router" class="panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Test a Customer Support Message</h2>
+          <p class="muted">Enter any fresh fintech support request (formal, informal, ambiguous, or out-of-scope) to inspect calibrated routing.</p>
+          <textarea id="msgInput" rows="4" placeholder="e.g. my card still hasnt arrived after 2 weeks pls check"></textarea>
+          <div class="actions-row">
+            <button id="routeBtn" class="btn-primary">Route Message</button>
+            <span class="muted small" id="latencyTag"></span>
+          </div>
+
+          <div class="presets-block">
+            <div class="presets-label">Quick Judge Presets:</div>
+            <div class="presets-grid">
+              <button class="chip" data-msg="I ordered my physical card 12 days ago and it still hasnt arrived">Card Not Arrived (Clear)</button>
+              <button class="chip" data-msg="yo the atm ate my card and didnt give me cash">ATM Ate Card (Informal)</button>
+              <button class="chip" data-msg="Why is my card payment still pending and taking so long?">Pending Payment (Ambiguous)</button>
+              <button class="chip" data-msg="I got charged extra fees when withdrawing euros abroad">Foreign Cash Fee</button>
+              <button class="chip" data-msg="my visa card 4532 8810 2291 0041 is compromised block it asap">Fraud + Card PII (P0)</button>
+              <button class="chip" data-msg="Can you book a flight ticket to Delhi for tomorrow morning?">Out-of-Scope Query</button>
+              <button class="chip" data-msg="asdf 9981 broken nothing works">Unclear / Gibberish</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="resultCard">
+          <h2>Routing Decision</h2>
+          <div id="resultEmpty" class="empty-state">
+            Type a message or pick a preset on the left to see calibrated intent routing, uncertainty metrics, and human-handoff reasoning.
+          </div>
+          <div id="resultBody" class="hidden">
+            <div id="decisionBanner" class="decision-banner"></div>
+            <div class="intent-hero">
+              <div>
+                <div class="label-sm">Predicted Intent</div>
+                <div class="intent-name" id="predIntent">—</div>
+              </div>
+              <div class="queue-box">
+                <div class="label-sm">Target Queue &amp; SLA</div>
+                <div class="queue-name" id="predQueue">—</div>
+                <div id="predSla" class="sla-badge"></div>
+              </div>
+            </div>
+            <div id="piiBox" class="pii-box hidden"></div>
+
+            <div class="metrics-3">
+              <div class="metric-tile">
+                <div class="label-sm">Calibrated Confidence</div>
+                <div class="metric-val" id="mConf">—</div>
+              </div>
+              <div class="metric-tile">
+                <div class="label-sm">Top-1 vs Top-2 Margin</div>
+                <div class="metric-val" id="mMargin">—</div>
+              </div>
+              <div class="metric-tile">
+                <div class="label-sm">Normalized Entropy</div>
+                <div class="metric-val" id="mEntropy">—</div>
+              </div>
+            </div>
+
+            <div class="reason-box" id="reasonBox"></div>
+
+            <h3>Top-3 Candidate Intents</h3>
+            <div id="candidatesList" class="candidates-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: EVIDENCE -->
+    <section id="tab-evidence" class="panel">
+      <div id="evidenceLoading" class="card muted">Loading evaluation report...</div>
+      <div id="evidenceContent" class="hidden">
+        <div class="card">
+          <h2>Baseline vs Fine-Tuned &amp; Calibrated (Held-Out Test Split: 3,080 Messages)</h2>
+          <p class="muted">Evaluated strictly on the untouched BANKING77 test split. Model selection &amp; temperature calibration used only the 15% stratified validation split.</p>
+          <div class="table-wrap">
+            <table id="comparisonTable">
+              <thead>
+                <tr>
+                  <th>Model / Stage</th>
+                  <th>Accuracy</th>
+                  <th>Macro-F1</th>
+                  <th>NLL (Lower Better)</th>
+                  <th>ECE (Lower Better)</th>
+                  <th>Confident Errors (&ge;80% &amp; Wrong)</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h2>Selective Accuracy vs Auto-Route Coverage</h2>
+            <p class="muted">Routing low-confidence &amp; narrow-margin queries to Human Review boosts accuracy on automated tickets.</p>
+            <div class="table-wrap">
+              <table id="selectiveTable">
+                <thead>
+                  <tr>
+                    <th>Confidence Floor</th>
+                    <th>Auto-Routed</th>
+                    <th>Human Review</th>
+                    <th>Coverage</th>
+                    <th>Auto-Route Accuracy</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Where the Model Still Struggles (Top Confused Pairs)</h2>
+            <p class="muted">Finely overlapping BANKING77 intents where margin-based human review prevents wrong auto-routing.</p>
+            <div class="table-wrap">
+              <table id="confusedTable">
+                <thead>
+                  <tr>
+                    <th>True Intent</th>
+                    <th>Predicted Intent</th>
+                    <th>Errors</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="splitSummaryCard">
+          <h2>Data Split &amp; Training Recipe</h2>
+          <div id="splitSummaryGrid" class="metrics-4"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BATCH & SCALING -->
+    <section id="tab-batch" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Batch Queue Simulation</h2>
+          <p class="muted">One customer message per line (up to 64). Tests batched DistilBERT throughput and queue distribution.</p>
+          <textarea id="batchInput" rows="10">my card still hasnt arrived after 2 weeks
+yo the atm ate my card pls help
+i was charged twice at the coffee shop
+can you book a flight to mumbai
+why is my transfer still pending
+forgot my passcode how do i reset
+exchange rate looks wrong on my euro payment
+asdf 1234 broken</textarea>
+          <div class="actions-row">
+            <button id="batchBtn" class="btn-primary">Run Batch Routing</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Batch Summary &amp; Volume Scaling</h2>
+          <div id="batchStats" class="metrics-4">
+            <div class="metric-tile"><div class="label-sm">Total</div><div class="metric-val" id="bTotal">—</div></div>
+            <div class="metric-tile"><div class="label-sm">Auto-Route</div><div class="metric-val" id="bAuto">—</div></div>
+            <div class="metric-tile"><div class="label-sm">Human Review</div><div class="metric-val" id="bReview">—</div></div>
+            <div class="metric-tile"><div class="label-sm">Batch Latency</div><div class="metric-val" id="bLatency">—</div></div>
+          </div>
+          <h3>Measured Throughput Scaling (CPU)</h3>
+          <div id="throughputBox" class="throughput-grid"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Batch Routing Results</h2>
+        <div class="table-wrap">
+          <table id="batchTable">
+            <thead>
+              <tr>
+                <th>Message</th>
+                <th>Decision</th>
+                <th>Predicted Intent</th>
+                <th>Queue</th>
+                <th>Confidence</th>
+                <th>Margin</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: HUMAN REVIEW QUEUE -->
+    <section id="tab-review" class="panel">
+      <div class="card">
+        <h2>Human-in-the-Loop Review Queue</h2>
+        <p class="muted">Uncertain or ambiguous requests land here instead of being misrouted. Agents click once to confirm the right intent — logged to <code>data/feedback_log.jsonl</code> for continuous fine-tuning.</p>
+        <div id="reviewEmpty" class="empty-state">No flagged tickets yet. Test an ambiguous or out-of-scope message in Tab 1 to see it queued here.</div>
+        <div id="reviewList" class="review-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

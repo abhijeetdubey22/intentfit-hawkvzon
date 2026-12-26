@@ -1,0 +1,224 @@
+{
+  "model_backbone": "distilbert/distilbert-base-uncased",
+  "temperature": 0.56,
+  "training_config": {
+    "epochs": 3,
+    "batch_size": 32,
+    "learning_rate": 3e-05,
+    "max_length": 64,
+    "label_smoothing": 0.05,
+    "train_augmentation_fraction": 0.15,
+    "checkpoint_selection_metric": "val_macro_f1"
+  },
+  "data_profile": {
+    "dataset": "PolyAI/banking77",
+    "num_intents": 77,
+    "raw_train_size": 10003,
+    "train_split_size": 8502,
+    "val_split_size": 1501,
+    "test_split_size": 3080,
+    "val_ratio": 0.15,
+    "seed": 42,
+    "min_class_count_raw_train": 35,
+    "max_class_count_raw_train": 187,
+    "median_words": 10,
+    "p95_words": 29,
+    "max_words": 79
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 3.4208,
+      "val_accuracy": 0.7209,
+      "val_macro_f1": 0.663,
+      "seconds": 1292.2
+    },
+    {
+      "epoch": 2,
+      "train_loss": 1.5449,
+      "val_accuracy": 0.8581,
+      "val_macro_f1": 0.8324,
+      "seconds": 1167.2
+    },
+    {
+      "epoch": 3,
+      "train_loss": 1.0637,
+      "val_accuracy": 0.8681,
+      "val_macro_f1": 0.8429,
+      "seconds": 1585.1
+    }
+  ],
+  "comparisons": [
+    {
+      "name": "Pretrained DistilBERT (Untuned Head)",
+      "temperature": 1.0,
+      "accuracy": 0.0114,
+      "macro_f1": 0.0008,
+      "nll": 4.3498,
+      "ece": 0.0057,
+      "confident_error_rate": 0.0,
+      "wrong_confident_count": 0,
+      "high_conf_count": 0
+    },
+    {
+      "name": "TF-IDF + Logistic Regression",
+      "accuracy": 0.8825,
+      "macro_f1": 0.8825,
+      "nll": 0.7716,
+      "ece": 0.272,
+      "confident_error_rate": 0.0016
+    },
+    {
+      "name": "Fine-Tuned DistilBERT (Uncalibrated T=1.0)",
+      "temperature": 1.0,
+      "accuracy": 0.862,
+      "macro_f1": 0.8545,
+      "nll": 0.8489,
+      "ece": 0.307,
+      "confident_error_rate": 0.0003,
+      "wrong_confident_count": 1,
+      "high_conf_count": 270
+    },
+    {
+      "name": "IntentFit DistilBERT (Calibrated T=0.56)",
+      "temperature": 0.56,
+      "accuracy": 0.862,
+      "macro_f1": 0.8545,
+      "nll": 0.5114,
+      "ece": 0.0236,
+      "confident_error_rate": 0.0315,
+      "wrong_confident_count": 97,
+      "high_conf_count": 2258
+    }
+  ],
+  "routing_simulation_test": {
+    "total_messages": 3080,
+    "counts": {
+      "ESCALATE_HUMAN": 202,
+      "AUTO_ROUTE": 2416,
+      "HUMAN_REVIEW": 462
+    },
+    "auto_route_coverage": 0.7844,
+    "auto_route_accuracy": 0.9458
+  },
+  "selective_accuracy": [
+    {
+      "confidence_threshold": 0.5,
+      "auto_routed_count": 2792,
+      "human_review_count": 288,
+      "coverage": 0.9065,
+      "selective_accuracy": 0.9026
+    },
+    {
+      "confidence_threshold": 0.6,
+      "auto_routed_count": 2622,
+      "human_review_count": 458,
+      "coverage": 0.8513,
+      "selective_accuracy": 0.9249
+    },
+    {
+      "confidence_threshold": 0.7,
+      "auto_routed_count": 2454,
+      "human_review_count": 626,
+      "coverage": 0.7968,
+      "selective_accuracy": 0.9442
+    },
+    {
+      "confidence_threshold": 0.75,
+      "auto_routed_count": 2360,
+      "human_review_count": 720,
+      "coverage": 0.7662,
+      "selective_accuracy": 0.9492
+    },
+    {
+      "confidence_threshold": 0.8,
+      "auto_routed_count": 2258,
+      "human_review_count": 822,
+      "coverage": 0.7331,
+      "selective_accuracy": 0.957
+    },
+    {
+      "confidence_threshold": 0.85,
+      "auto_routed_count": 2110,
+      "human_review_count": 970,
+      "coverage": 0.6851,
+      "selective_accuracy": 0.9664
+    },
+    {
+      "confidence_threshold": 0.9,
+      "auto_routed_count": 1885,
+      "human_review_count": 1195,
+      "coverage": 0.612,
+      "selective_accuracy": 0.9761
+    }
+  ],
+  "top_confused_pairs": [
+    {
+      "true_intent": "card_acceptance",
+      "predicted_intent": "order_physical_card",
+      "count": 25
+    },
+    {
+      "true_intent": "virtual_card_not_working",
+      "predicted_intent": "getting_virtual_card",
+      "count": 19
+    },
+    {
+      "true_intent": "virtual_card_not_working",
+      "predicted_intent": "get_disposable_virtual_card",
+      "count": 18
+    },
+    {
+      "true_intent": "why_verify_identity",
+      "predicted_intent": "verify_my_identity",
+      "count": 15
+    },
+    {
+      "true_intent": "unable_to_verify_identity",
+      "predicted_intent": "why_verify_identity",
+      "count": 11
+    },
+    {
+      "true_intent": "card_delivery_estimate",
+      "predicted_intent": "card_arrival",
+      "count": 10
+    },
+    {
+      "true_intent": "direct_debit_payment_not_recognised",
+      "predicted_intent": "card_payment_not_recognised",
+      "count": 6
+    },
+    {
+      "true_intent": "declined_transfer",
+      "predicted_intent": "declined_card_payment",
+      "count": 6
+    },
+    {
+      "true_intent": "card_swallowed",
+      "predicted_intent": "declined_cash_withdrawal",
+      "count": 6
+    },
+    {
+      "true_intent": "fiat_currency_support",
+      "predicted_intent": "exchange_via_app",
+      "count": 5
+    }
+  ],
+  "throughput_benchmark": {
+    "batch_1": {
+      "ms_per_batch": 26.72,
+      "ms_per_request": 26.72,
+      "requests_per_sec": 37.4
+    },
+    "batch_16": {
+      "ms_per_batch": 107.11,
+      "ms_per_request": 6.69,
+      "requests_per_sec": 149.4
+    },
+    "batch_32": {
+      "ms_per_batch": 211.73,
+      "ms_per_request": 6.62,
+      "requests_per_sec": 151.1
+    }
+  }
+}
