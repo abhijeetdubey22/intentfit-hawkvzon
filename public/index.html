@@ -52,7 +52,8 @@
               <button class="chip" data-msg="yo the atm ate my card and didnt give me cash">ATM Ate Card (Informal)</button>
               <button class="chip" data-msg="Why is my card payment still pending and taking so long?">Pending Payment (Ambiguous)</button>
               <button class="chip" data-msg="I got charged extra fees when withdrawing euros abroad">Foreign Cash Fee</button>
-              <button class="chip" data-msg="my visa card 4532 8810 2291 0041 is compromised block it asap">Fraud + Card PII (P0)</button>
+              <button class="chip" data-msg="my visa card 4532 8810 2291 0041 is stolen and OTP 482910 came, block it asap">P0 Fraud + Card &amp; OTP PII</button>
+              <button class="chip" data-msg="My contactless card failed and I still havent got my refund">Compound Multi-Intent</button>
               <button class="chip" data-msg="Can you book a flight ticket to Delhi for tomorrow morning?">Out-of-Scope Query</button>
               <button class="chip" data-msg="asdf 9981 broken nothing works">Unclear / Gibberish</button>
             </div>
@@ -78,6 +79,7 @@
               </div>
             </div>
             <div id="piiBox" class="pii-box hidden"></div>
+            <div id="compoundBox" class="compound-box hidden"></div>
 
             <div class="metrics-3">
               <div class="metric-tile">
@@ -95,6 +97,7 @@
             </div>
 
             <div class="reason-box" id="reasonBox"></div>
+            <div class="playbook-box hidden" id="playbookBox"></div>
 
             <h3>Top-3 Candidate Intents</h3>
             <div id="candidatesList" class="candidates-list"></div>

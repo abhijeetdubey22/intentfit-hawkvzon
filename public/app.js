@@ -146,10 +146,22 @@ async function routeMessage(text) {
     } else {
       $("piiBox").classList.add("hidden");
     }
+    if (data.compound_issue && data.secondary_queue) {
+      $("compoundBox").classList.remove("hidden");
+      $("compoundBox").textContent = `Compound Multi-Queue Alert: Secondary intent maps to "${data.secondary_queue}".`;
+    } else {
+      $("compoundBox").classList.add("hidden");
+    }
     $("mConf").textContent = pct(data.confidence);
     $("mMargin").textContent = pct(data.margin);
     $("mEntropy").textContent = Number(data.normalized_entropy).toFixed(2);
     $("reasonBox").textContent = data.reason;
+    if (data.next_action) {
+      $("playbookBox").classList.remove("hidden");
+      $("playbookBox").textContent = `Agent Playbook: ${data.next_action}`;
+    } else {
+      $("playbookBox").classList.add("hidden");
+    }
     $("latencyTag").textContent = `Inference: ${data.latency_ms} ms (T=${data.temperature})`;
 
     const list = $("candidatesList");

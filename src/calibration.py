@@ -26,19 +26,31 @@ P1_KEYWORDS = (
 
 CARD_RE = re.compile(r"\b(?:\d[ -]*?){13,19}\b")
 EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+IBAN_RE = re.compile(r"\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b")
+SECRET_CODE_RE = re.compile(r"\b(?:otp|pin|cvv|cvc|passcode)\s*(?:is|:|=|#)?\s*\d{3,8}\b", re.IGNORECASE)
 PHONE_RE = re.compile(r"(?<!\w)(?:\+?\d[\d\s\-]{8,13}\d)(?!\w)")
+URGENT_RISK_TEXT_RE = re.compile(
+    r"\b(?:fraud|scam|scammed|hacked|stolen|compromised|unauthori[sz]ed|phishing)\b",
+    re.IGNORECASE,
+)
 
 
 def mask_pii(text: str) -> Tuple[str, List[str]]:
-    """Mask card numbers, emails, and phone numbers before inference/logging."""
+    """Mask card numbers, IBANs, OTP/PIN/CVV codes, emails, and phone numbers before inference/logging."""
     redactions: List[str] = []
     masked = text
     if EMAIL_RE.search(masked):
         masked = EMAIL_RE.sub("[EMAIL_MASKED]", masked)
         redactions.append("email")
+    if IBAN_RE.search(masked):
+        masked = IBAN_RE.sub("[IBAN_MASKED]", masked)
+        redactions.append("iban")
     if CARD_RE.search(masked):
         masked = CARD_RE.sub("[CARD_MASKED]", masked)
         redactions.append("card")
+    if SECRET_CODE_RE.search(masked):
+        masked = SECRET_CODE_RE.sub("[SECRET_MASKED]", masked)
+        redactions.append("otp_pin_cvv")
     if PHONE_RE.search(masked):
         masked = PHONE_RE.sub("[PHONE_MASKED]", masked)
         redactions.append("phone")
@@ -65,6 +77,28 @@ QUEUE_RULES: List[Tuple[str, Tuple[str, ...]]] = [
     ("Fees & Exchange Rates", ("fee", "charge", "exchange_rate", "fiat", "currency", "country_support")),
     ("Account Access & Identity", ("passcode", "verify", "identity", "terminate", "age_limit", "edit_personal", "lost_or_stolen", "why_verify")),
 ]
+
+
+QUEUE_PLAYBOOKS: Dict[str, str] = {
+    "Cards & Delivery": "Verify card status & shipping tracker; offer instant virtual card if physical delivery is delayed.",
+    "Refunds & Disputes": "Check merchant settlement status & provisional credit eligibility; confirm chargeback window.",
+    "Transfers & Payments": "Inspect payment rail reference (FPS/SEPA/SWIFT) and check for beneficiary or compliance hold.",
+    "Cash & ATM": "Check ATM dispense reversal log; if debited without cash, initiate auto-reconciliation dispute.",
+    "Top-Up & Balances": "Verify source funding rail & pending authorization hold; refresh ledger balance.",
+    "Fees & Exchange Rates": "Show applied FX spread/fee breakdown; check plan tier for fee-waiver eligibility.",
+    "Account Access & Identity": "Trigger step-up KYC/passcode reset link; never share account details before verification.",
+    "General Banking Support": "Review customer context and confirm intent before assigning specialist queue.",
+}
+
+
+def intent_to_playbook(intent_name: str, sla: str, decision: str) -> str:
+    """Return a concise 1-line operational SOP / next-best-action for support staff."""
+    if sla.startswith("P0"):
+        return "Freeze card/account immediately, verify last 5 authorizations, and open a priority fraud case."
+    if decision == "ESCALATE_HUMAN":
+        return "Out-of-scope or multi-issue request: greet customer, clarify core banking need, and route manually."
+    queue = intent_to_queue(intent_name)
+    return QUEUE_PLAYBOOKS.get(queue, QUEUE_PLAYBOOKS["General Banking Support"])
 
 
 def intent_to_queue(intent_name: str) -> str:
@@ -168,11 +202,12 @@ def route_prediction(
     escalate_conf_threshold: float = 0.45,
     margin_threshold: float = 0.22,
     entropy_threshold: float = 0.55,
+    text: str = "",
 ) -> Dict[str, Any]:
     """
     Convert calibrated class probabilities into an actionable support-routing decision.
     Separates confident predictions (AUTO_ROUTE) from ambiguous (HUMAN_REVIEW)
-    and low-confidence / out-of-scope (ESCALATE_HUMAN) requests.
+    and low-confidence / out-of-scope / P0-risk (ESCALATE_HUMAN) requests.
     """
     num_classes = len(probs_1d)
     top_indices = np.argsort(-probs_1d)[:3]
@@ -187,8 +222,22 @@ def route_prediction(
 
     top1_label = id2label[top1_idx]
     top2_label = id2label[top2_idx]
+    top1_queue = intent_to_queue(top1_label)
+    top2_queue = intent_to_queue(top2_label)
+    sla = intent_to_sla(top1_label)
+    risk_override = False
+    compound_issue = top1_queue != top2_queue and top2_prob >= 0.15
+    secondary_queue = top2_queue if compound_issue else None
 
-    if top1_prob < escalate_conf_threshold or norm_entropy > entropy_threshold:
+    if sla.startswith("P0") or (text and URGENT_RISK_TEXT_RE.search(text)):
+        sla = "P0 · CRITICAL (< 2 min)"
+        decision = "ESCALATE_HUMAN"
+        risk_override = True
+        reason = (
+            f"P0 Fraud/Security guardrail triggered ({top1_prob:.1%} '{top1_label}') — "
+            "bypassing auto-route for immediate specialist verification (< 2 min SLA)."
+        )
+    elif top1_prob < escalate_conf_threshold or norm_entropy > entropy_threshold:
         decision = "ESCALATE_HUMAN"
         if norm_entropy > entropy_threshold and top1_prob < escalate_conf_threshold:
             reason = (
@@ -237,8 +286,12 @@ def route_prediction(
     return {
         "decision": decision,
         "predicted_intent": top1_label,
-        "queue": intent_to_queue(top1_label),
-        "sla": intent_to_sla(top1_label),
+        "queue": top1_queue,
+        "sla": sla,
+        "risk_override": risk_override,
+        "compound_issue": compound_issue,
+        "secondary_queue": secondary_queue,
+        "next_action": intent_to_playbook(top1_label, sla, decision),
         "confidence": round(top1_prob, 4),
         "margin": round(margin, 4),
         "normalized_entropy": round(norm_entropy, 4),

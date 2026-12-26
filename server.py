@@ -105,6 +105,7 @@ class IntentFitEngine:
                 escalate_conf_threshold=self.thresholds["escalate_conf_threshold"],
                 margin_threshold=self.thresholds["margin_threshold"],
                 entropy_threshold=self.thresholds["entropy_threshold"],
+                text=masked_msg,
             )
             routed["message"] = masked_msg
             routed["pii_redacted"] = redactions

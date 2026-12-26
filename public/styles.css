@@ -431,3 +431,26 @@ tr.highlight-row { background: #eff6ff; font-weight: 600; }
 
 .review-msg { font-size: 14px; font-weight: 600; margin-bottom: 10px; }
 .review-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.compound-box {
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #9a3412;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.playbook-box {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e40af;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  margin-top: 10px;
+  margin-bottom: 12px;
+}
