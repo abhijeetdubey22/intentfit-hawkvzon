@@ -5,7 +5,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://opponent-mixing-clarke-deutsch.trycloudflare.com/api/:path*"
+      "destination": "https://lake-golden-courier-does.trycloudflare.com/api/:path*"
     }
   ]
 }
