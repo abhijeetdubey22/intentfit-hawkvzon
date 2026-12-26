@@ -5,7 +5,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://mime-necessarily-briefly-agreements.trycloudflare.com/api/:path*"
+      "destination": "https://justin-holidays-maryland-epa.trycloudflare.com/api/:path*"
     }
   ]
 }
