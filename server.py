@@ -305,6 +305,10 @@ class IntentFitHandler(BaseHTTPRequestHandler):
         return
 
 
+# Top-level entrypoint for Vercel Python runtime (`BaseHTTPRequestHandler` subclass)
+handler = IntentFitHandler
+
+
 def main() -> None:
     port = int(os.environ.get("PORT", "8050"))
     server = ThreadingHTTPServer(("127.0.0.1", port), IntentFitHandler)
